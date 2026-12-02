@@ -41,7 +41,7 @@ namespace ODB___Extractor
             this.resetBackgroundTransformMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.sidebarPanel = new System.Windows.Forms.Panel();
             this.lstComponents = new System.Windows.Forms.ListBox();
-            this.txt_Search = new SRMControl.SRMInputBox();
+            this.txt_Search = new SRMControl.SRMTextBox();
             this.betterFolderBrowser1 = new WK.Libraries.BetterFolderBrowserNS.BetterFolderBrowser(this.components);
             this.canvasMenu.SuspendLayout();
             this.sidebarPanel.SuspendLayout();
@@ -129,17 +129,6 @@ namespace ODB___Extractor
             // txt_Search
             // 
             this.txt_Search.BackColor = System.Drawing.Color.White;
-            this.txt_Search.DecimalPlaces = 2;
-            this.txt_Search.DecMaxValue = new decimal(new int[] {
-            -1,
-            -1,
-            -1,
-            0});
-            this.txt_Search.DecMinValue = new decimal(new int[] {
-            -1,
-            -1,
-            -1,
-            -2147483648});
             resources.ApplyResources(this.txt_Search, "txt_Search");
             this.txt_Search.FocusBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(192)))));
             this.txt_Search.Name = "txt_Search";
@@ -182,7 +171,7 @@ namespace ODB___Extractor
         private System.Windows.Forms.ToolStripMenuItem toggleBackgroundLockMenuItem;
         private System.Windows.Forms.ToolStripMenuItem resetBackgroundTransformMenuItem;
         private WK.Libraries.BetterFolderBrowserNS.BetterFolderBrowser betterFolderBrowser1;
-        private SRMControl.SRMInputBox txt_Search;
+        private SRMControl.SRMTextBox txt_Search;
         private System.Windows.Forms.ListBox lstComponents;
     }
 }
