@@ -65,6 +65,13 @@ namespace ODB___Extractor
                 TrySetInitialDirectory(dialog, txt_Path.Text);
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
+                    // Exported XML opens in its own viewer window and leaves the loaded ODB++ job untouched.
+                    if (string.Equals(Path.GetExtension(dialog.FileName), ".xml", StringComparison.OrdinalIgnoreCase))
+                    {
+                        OpenExportedXml(dialog.FileName);
+                        return;
+                    }
+
                     if (!IsAllowedArchive(dialog.FileName))
                     {
                         MessageBox.Show(this, Localizer.Get("Extractor_InvalidFileMessage"), Localizer.Get("Extractor_InvalidFileTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -175,6 +182,29 @@ namespace ODB___Extractor
         private void btn_ExportLayer_Click(object sender, EventArgs e) => ExportComponents(false);
 
         private void btn_PreviewData_Click(object sender, EventArgs e) => ShowViewer();
+
+        /// <summary>
+        /// Opens a previously exported component XML in its own viewer window,
+        /// independent of the live preview so it is not overwritten by step/layer changes.
+        /// </summary>
+        private void OpenExportedXml(string path)
+        {
+            if (!ViewerForm.TryReadExportedXml(path, out var xmlContent, out var error))
+            {
+                ShowError(error);
+                return;
+            }
+
+            try
+            {
+                var viewer = new ViewerForm(xmlContent, path);
+                viewer.Show(this);
+            }
+            catch (Exception ex)
+            {
+                ShowError(string.Format(CultureInfo.CurrentCulture, Localizer.Get("Extractor_Error_OpenViewerFailed"), ex.Message));
+            }
+        }
 
         private async void txt_Path_TextChanged(object sender, EventArgs e)
         {
@@ -902,6 +932,12 @@ namespace ODB___Extractor
         private void RefreshViewer(bool autoFit)
         {
             if (_viewerForm == null || _viewerForm.IsDisposed || _currentJobReport == null)
+            {
+                return;
+            }
+
+            // The user loaded an XML file into this viewer; don't overwrite it with live data.
+            if (_viewerForm.IsShowingFile)
             {
                 return;
             }

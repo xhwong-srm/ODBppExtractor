@@ -12,6 +12,7 @@ The application is strictly read-only and will not modify your original design f
 
 * **Archives:** For `.tgz`, `.tar.gz`, `.zip`, and `.tar` files, click **Browse file**.
 * **Directories:** For extracted ODB++ folders, click **Browse folder**.
+* **Exported XML:** To review a previously exported XML file, click **Browse file** and select the `.xml`. It opens in its own viewer window and does not replace the currently loaded ODB++ job.
 
 ## 2. Quick Extraction Workflow
 
@@ -57,7 +58,8 @@ The built-in viewer allows you to inspect components and overlay background imag
 * **Pan:** Left-click and drag
 * **Inspect:** Click any component to view its Package, Center X/Y, Width, Length, and Rotation.
 * **Search:** Use the side panel to filter components by name or package type.
-* **Context Menu:** Right-click the canvas to reset view, or load, clear, lock, or reset a background image.
+* **Context Menu:** Right-click the canvas to open an exported XML file, reset view, or load, clear, lock, or reset a background image.
+* **Open Exported XML:** Use **Open XML file...** in the context menu, or drag an `.xml` file onto the viewer. The window title shows the file name. A file loaded into the Preview window is not overwritten by step/layer changes; click **Preview** to return to live data.
 
 **Background Alignment Shortcuts (when unlocked):**
 

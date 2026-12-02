@@ -34,6 +34,8 @@ namespace ODB___Extractor
             this.canvasPanel = new System.Windows.Forms.Panel();
             this.canvasMenu = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.resetView = new System.Windows.Forms.ToolStripMenuItem();
+            this.openXmlMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.openXmlSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.backgroundSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.loadBackgroundMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.clearBackgroundMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -64,6 +66,8 @@ namespace ODB___Extractor
             // 
             this.canvasMenu.ImageScalingSize = new System.Drawing.Size(20, 20);
             this.canvasMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.openXmlMenuItem,
+            this.openXmlSeparator,
             this.resetView,
             this.backgroundSeparator,
             this.loadBackgroundMenuItem,
@@ -72,6 +76,16 @@ namespace ODB___Extractor
             this.resetBackgroundTransformMenuItem});
             this.canvasMenu.Name = "canvasMenu";
             resources.ApplyResources(this.canvasMenu, "canvasMenu");
+            // 
+            // openXmlMenuItem
+            // 
+            this.openXmlMenuItem.Name = "openXmlMenuItem";
+            this.openXmlMenuItem.Text = "Open XML file...";
+            this.openXmlMenuItem.Click += new System.EventHandler(this.openXmlMenuItem_Click);
+            // 
+            // openXmlSeparator
+            // 
+            this.openXmlSeparator.Name = "openXmlSeparator";
             // 
             // resetView
             // 
@@ -165,6 +179,8 @@ namespace ODB___Extractor
         private System.Windows.Forms.Panel sidebarPanel;
         private System.Windows.Forms.ContextMenuStrip canvasMenu;
         private System.Windows.Forms.ToolStripMenuItem resetView;
+        private System.Windows.Forms.ToolStripMenuItem openXmlMenuItem;
+        private System.Windows.Forms.ToolStripSeparator openXmlSeparator;
         private System.Windows.Forms.ToolStripSeparator backgroundSeparator;
         private System.Windows.Forms.ToolStripMenuItem loadBackgroundMenuItem;
         private System.Windows.Forms.ToolStripMenuItem clearBackgroundMenuItem;

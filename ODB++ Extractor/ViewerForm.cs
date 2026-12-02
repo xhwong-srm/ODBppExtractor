@@ -17,6 +17,7 @@ namespace ODB___Extractor
     public partial class ViewerForm : Form
     {
         private string _xmlContent;
+        private string _sourceFilePath;
 
         private BoardData boardData;
         private string selectedLayer;
@@ -46,6 +47,12 @@ namespace ODB___Extractor
         private int backgroundDragStartX;
         private int backgroundDragStartY;
 
+        public ViewerForm(string xmlContent, string sourceFilePath) : this(xmlContent)
+        {
+            _sourceFilePath = sourceFilePath;
+            UpdateTitle();
+        }
+
         public ViewerForm(string xmlContent = "")
         {
             _xmlContent = xmlContent;
@@ -63,6 +70,7 @@ namespace ODB___Extractor
             EnableCanvasDoubleBuffering();
             this.Shown += ViewerForm_Shown;
             canvasPanel.SizeChanged += CanvasPanel_SizeChanged;
+            EnableXmlFileDrop();
 
             LoadFromXml(xmlContent, autoFit: true, clearSearch: true);
             UpdateBackgroundMenuItems();
@@ -75,7 +83,145 @@ namespace ODB___Extractor
             Localizer.Apply(this);
             txt_Search.Text = searchText;
             SetCueBanner(txt_Search, Localizer.Get("Viewer_SearchPlaceholder"));
+            UpdateTitle();
         }
+
+        /// <summary>
+        /// Full path of the XML file currently shown, or null when the viewer shows live extractor data.
+        /// </summary>
+        public string SourceFilePath => _sourceFilePath;
+
+        public bool IsShowingFile => !string.IsNullOrEmpty(_sourceFilePath);
+
+        private void UpdateTitle()
+        {
+            var baseTitle = Localizer.Get("ViewerForm.$this.Text");
+            Text = IsShowingFile
+                ? baseTitle + " - " + System.IO.Path.GetFileName(_sourceFilePath)
+                : baseTitle;
+        }
+
+        /// <summary>
+        /// Reads and validates an exported component XML file.
+        /// Returns false with a localized error message when the file cannot be used.
+        /// </summary>
+        public static bool TryReadExportedXml(string path, out string xmlContent, out string error)
+        {
+            xmlContent = null;
+            error = null;
+
+            try
+            {
+                var content = System.IO.File.ReadAllText(path);
+                var root = XDocument.Parse(content).Root;
+
+                if (root == null || !string.Equals(root.Name.LocalName, "boards", StringComparison.OrdinalIgnoreCase))
+                {
+                    error = Localizer.Get("Viewer_OpenXmlInvalidFormat");
+                    return false;
+                }
+
+                if (!root.Elements("step").Elements("layer").Any())
+                {
+                    error = Localizer.Get("Viewer_OpenXmlNoComponents");
+                    return false;
+                }
+
+                xmlContent = content;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = string.Format(CultureInfo.CurrentCulture, Localizer.Get("Viewer_OpenXmlFailed"), ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Loads an exported XML file into this viewer. On failure shows an error and keeps the current content.
+        /// </summary>
+        public bool LoadXmlFile(string path)
+        {
+            if (!TryReadExportedXml(path, out var xmlContent, out var error))
+            {
+                MessageBox.Show(this, error, Localizer.Get("Common_ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+
+            LoadFromXml(xmlContent, autoFit: true, clearSearch: true);
+            _sourceFilePath = path;
+            UpdateTitle();
+            return true;
+        }
+
+        private void PromptOpenXmlFile()
+        {
+            using (var dialog = new OpenFileDialog
+            {
+                Title = Localizer.Get("Viewer_OpenXmlTitle"),
+                Filter = Localizer.Get("Viewer_OpenXmlFilter"),
+                Multiselect = false,
+                CheckFileExists = true,
+                CheckPathExists = true
+            })
+            {
+                if (IsShowingFile)
+                {
+                    dialog.InitialDirectory = System.IO.Path.GetDirectoryName(_sourceFilePath);
+                }
+
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    LoadXmlFile(dialog.FileName);
+                }
+            }
+        }
+
+        private void openXmlMenuItem_Click(object sender, EventArgs e) => PromptOpenXmlFile();
+
+        private void EnableXmlFileDrop()
+        {
+            foreach (Control target in new Control[] { this, canvasPanel, sidebarPanel, lstComponents })
+            {
+                target.AllowDrop = true;
+                target.DragEnter += XmlFile_DragEnter;
+                target.DragDrop += XmlFile_DragDrop;
+            }
+        }
+
+        private static string GetDroppedXmlPath(DragEventArgs e)
+        {
+            if (!(e.Data?.GetData(DataFormats.FileDrop) is string[] files) || files.Length != 1)
+            {
+                return null;
+            }
+
+            return string.Equals(System.IO.Path.GetExtension(files[0]), ".xml", StringComparison.OrdinalIgnoreCase)
+                ? files[0]
+                : null;
+        }
+
+        private void XmlFile_DragEnter(object sender, DragEventArgs e)
+        {
+            e.Effect = GetDroppedXmlPath(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        private void XmlFile_DragDrop(object sender, DragEventArgs e)
+        {
+            var path = GetDroppedXmlPath(e);
+            if (path != null)
+            {
+                // Defer so Explorer's drag operation is released before any message box appears.
+                BeginInvoke(new Action(() => LoadXmlFile(path)));
+            }
+        }
+
+        private static double ParseDouble(string value, double fallback)
+        {
+            // Exported XML always uses invariant formatting ("12.5"), regardless of regional settings.
+            return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : fallback;
+        }
+
         private void ParseXmlData()
         {
             try
@@ -95,8 +241,8 @@ namespace ODB___Extractor
                 {
                     var stepName = stepEl.Attribute("name")?.Value ?? Localizer.Get("Viewer_DefaultStepName");
                     boardData.Unit = stepEl.Attribute("unit")?.Value ?? "MM";
-                    boardData.Width = double.TryParse(stepEl.Attribute("width")?.Value, out var w) ? w : 100;
-                    boardData.Length = double.TryParse(stepEl.Attribute("length")?.Value, out var l) ? l : 100;
+                    boardData.Width = ParseDouble(stepEl.Attribute("width")?.Value, 100);
+                    boardData.Length = ParseDouble(stepEl.Attribute("length")?.Value, 100);
 
                     foreach (var layerEl in stepEl.Elements("layer"))
                     {
@@ -109,11 +255,11 @@ namespace ODB___Extractor
                             {
                                 Name = compEl.Attribute("name")?.Value ?? Localizer.Get("Viewer_DefaultComponentName"),
                                 PackageName = compEl.Attribute("packageName")?.Value ?? Localizer.Get("Viewer_DefaultPackageName"),
-                                CenterX = double.TryParse(compEl.Attribute("centerX")?.Value, out var cx) ? cx : 0,
-                                CenterY = double.TryParse(compEl.Attribute("centerY")?.Value, out var cy) ? cy : 0,
-                                Width = double.TryParse(compEl.Attribute("width")?.Value, out var wd) ? wd : 5,
-                                Length = double.TryParse(compEl.Attribute("length")?.Value, out var ln) ? ln : 5,
-                                Rotation = double.TryParse(compEl.Attribute("rotation")?.Value, out var r) ? r : 0,
+                                CenterX = ParseDouble(compEl.Attribute("centerX")?.Value, 0),
+                                CenterY = ParseDouble(compEl.Attribute("centerY")?.Value, 0),
+                                Width = ParseDouble(compEl.Attribute("width")?.Value, 5),
+                                Length = ParseDouble(compEl.Attribute("length")?.Value, 5),
+                                Rotation = ParseDouble(compEl.Attribute("rotation")?.Value, 0),
                                 Shape = compEl.Attribute("shape")?.Value ?? "rect",
                                 Layer = layerName
                             };
@@ -165,6 +311,11 @@ namespace ODB___Extractor
         public void UpdateFromXml(string xmlContent, bool autoFit = true, bool clearSearch = true)
         {
             LoadFromXml(xmlContent, autoFit, clearSearch);
+            if (IsShowingFile)
+            {
+                _sourceFilePath = null;
+                UpdateTitle();
+            }
         }
 
         private void SetupUI()
